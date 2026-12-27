@@ -1,12 +1,11 @@
 #include "engine.h"
 #include <SDL3/SDL_main.h>
 
-int main(int argc, char* argv[])
+int main(int, char**)
 {
-    Engine* engine = new Engine();
+    Engine engine;
 
-    engine->Run();
+    engine.Run();
 
-    delete engine;
     return 0;
 }

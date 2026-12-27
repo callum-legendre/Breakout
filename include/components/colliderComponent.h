@@ -8,9 +8,10 @@ struct SDL_FRect;
 class ColliderComponent : public Component
 {
     public:
-    ColliderComponent(GameObject* parent);
-    bool CheckCollision(ColliderComponent* otherCollider);
-    SDL_FRect GetColliderRect();
+    ColliderComponent(GameObject& parent);
+    bool CheckCollision(ColliderComponent& otherCollider) const;
+    void RunCollision(ColliderComponent& otherCollider);
+    SDL_FRect GetColliderRect() const;
 };
 
 #endif

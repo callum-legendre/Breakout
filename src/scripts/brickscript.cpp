@@ -3,22 +3,22 @@
 #include "components/spriteComponent.h"
 #include "gameObject.h"
 
-BrickScript::BrickScript(GameObject* parent, int health) : Script(parent)
+BrickScript::BrickScript(GameObject& parent, int health) : Script(parent)
 {
     mHealth = health;
 }
 
-void BrickScript::OnCollision(ColliderComponent*, ColliderComponent*)
+void BrickScript::OnCollision(ColliderComponent&, ColliderComponent&)
 {
     if (mHealth > 0){
 
         mHealth--;
 
         if (mHealth == 0){
-            mParent->Destroy();
+            mParent.Destroy();
         }
         else {
-            mParent->GetComponent<SpriteComponent>()->ChangeFrame(mHealth-1);
+            mParent.GetComponent<SpriteComponent>().ChangeFrame(mHealth-1);
         }
     }
 }

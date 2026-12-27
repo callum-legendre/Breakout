@@ -5,6 +5,13 @@
 #include <nlohmann/json.hpp>
 #include <SDL3/SDL.h>
 
+static const std::unordered_map<std::string, SpriteType> SpriteLookup = {
+    {"paddle", PADDLE},
+    {"ball", BALL},
+    {"brick", BRICK},
+    {"wall", WALL}
+};
+
 ResourceManager::ResourceManager(SDL_Renderer* renderer, const char* filepath)
 {
     std::ifstream file(filepath);
@@ -35,7 +42,7 @@ ResourceManager::ResourceManager(SDL_Renderer* renderer, const char* filepath)
         info.spriteWidth = spriteData.at("spriteDimensions").at("width");
         info.spriteHeight = spriteData.at("spriteDimensions").at("height");
 
-        mSprites[spriteName] = info;
+        mSprites.emplace(SpriteLookup.at(spriteName), info);
     }
 
     // TODO audio files
@@ -49,12 +56,12 @@ ResourceManager::~ResourceManager()
     }
 }
 
-std::string ResourceManager::GetLevelPath(int levelNumber)
+const std::string& ResourceManager::GetLevelPath(int levelNumber) const
 {
     return mLevelPaths[levelNumber % mLevelPaths.size()];
 }
 
-SpriteInfo ResourceManager::GetTexture(std::string texture)
+SpriteInfo ResourceManager::GetTexture(SpriteType type) const
 {
-    return mSprites[texture];
+    return mSprites.at(type);
 }

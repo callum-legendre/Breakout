@@ -12,23 +12,25 @@
 #include "components/spriteComponent.h"
 #include "objectFactory.h"
 #include "script.h"
+#include "scripts/brickscript.h"
 
 Engine::Engine()
 {
-    mWindowWidth = 704;
-    mWindowHeight = 512;
-
     SDL_Init(SDL_INIT_VIDEO | SDL_INIT_EVENTS | SDL_INIT_AUDIO); // can move init into main if we get strange segfaults
     mWindow = SDL_CreateWindow("Breakout", mWindowWidth, mWindowHeight, SDL_WINDOW_ALWAYS_ON_TOP);
     mRenderer = SDL_CreateRenderer(mWindow, nullptr);
 
     mResourceManager = std::make_unique<ResourceManager>(mRenderer, "resources.json");
-    mObjectFactory = std::make_unique<ObjectFactory>(mResourceManager.get());
+    mObjectFactory = std::make_unique<ObjectFactory>(*mResourceManager);
 
     LoadLevel();
 
+    mWalls.push_back(mObjectFactory->CreateWall({0, 0, 0, mWindowHeight}));
+    mWalls.push_back(mObjectFactory->CreateWall({0, 0, mWindowWidth, 0}));
+    mWalls.push_back(mObjectFactory->CreateWall({mWindowWidth, 0, 0, mWindowHeight}));
+
     mPaddle = mObjectFactory->CreatePaddle();
-    mBalls.push_back(mObjectFactory->CreateBall(mPaddle.get()));
+    mBalls.push_back(mObjectFactory->CreateBall(*mPaddle));
     mBallCount++;
 }
 
@@ -87,11 +89,11 @@ void Engine::Input()
     mInput.lMouseClick = (state & SDL_BUTTON_LMASK);
     mInput.rMouseClick = (state & SDL_BUTTON_RMASK);
 
-    mPaddle->GetComponent<InputComponent>()->SetInput(mInput);
+    mPaddle->GetComponent<InputComponent>().SetInput(mInput);
 
-    for (auto& ball : mBalls){
+    for (const auto& ball : mBalls){
         if (ball){
-            ball->GetComponent<InputComponent>()->SetInput(mInput);
+            ball->GetComponent<InputComponent>().SetInput(mInput);
         }
     }
 }
@@ -112,7 +114,7 @@ void Engine::Update()
             mPlayerScore = 0;
             LoadLevel();
 
-            mBalls.push_back(mObjectFactory->CreateBall(mPaddle.get()));
+            mBalls.push_back(mObjectFactory->CreateBall(*mPaddle));
             mBallCount++;
         }
     }
@@ -140,6 +142,18 @@ void Engine::UpdateColliders()
             continue;
         }
 
+        // get the ball's collider
+        ColliderComponent& ballCollider = ball->GetComponent<ColliderComponent>();
+
+        // check collision with walls
+        for (const auto& wall : mWalls){
+            ColliderComponent& wallCollider = wall->GetComponent<ColliderComponent>();
+            if (wallCollider.CheckCollision(ballCollider)){
+                wallCollider.RunCollision(ballCollider);
+                ballCollider.RunCollision(wallCollider);
+            }
+        }
+
         SDL_FRect ballTransform = ball->GetTransform();
 
         // get the posititions of the ball but converted into the tile grid that we have
@@ -157,11 +171,8 @@ void Engine::UpdateColliders()
             }
         }
 
-        // get the ball's collider
-        ColliderComponent* ballCollider = ball->GetComponent<ColliderComponent>();
-
         // check collisions in that grid
-        for (Vector2& grid : uniqueGrids){
+        for (const Vector2 grid : uniqueGrids){
 
             int row = static_cast<int>(grid.y);
             int col = static_cast<int>(grid.x);
@@ -169,28 +180,32 @@ void Engine::UpdateColliders()
             if ((row >= 0 && row < static_cast<int>(mCurrentLevelBlocks.size())) && (col >= 0 && col < static_cast<int>(mCurrentLevelBlocks[row].size()))){
 
                 if (mCurrentLevelBlocks[row][col] != nullptr){
-                    ColliderComponent* brickCollider = mCurrentLevelBlocks[row][col]->GetComponent<ColliderComponent>();
+                    ColliderComponent& brickCollider = mCurrentLevelBlocks[row][col]->GetComponent<ColliderComponent>();
 
-                    if (brickCollider->CheckCollision(ballCollider) && brickCollider->GetParent()->GetType() == "brick"){
+                    if (brickCollider.CheckCollision(ballCollider)){
                         mPlayerScore += 20;
+                        ballCollider.RunCollision(brickCollider);
+                        brickCollider.RunCollision(ballCollider);
                     }
-                    ballCollider->CheckCollision(brickCollider);
                 }
             }
         }
 
         // check collision with the paddle
-        ColliderComponent* paddleCollider = mPaddle->GetComponent<ColliderComponent>();
-        paddleCollider->CheckCollision(ballCollider);
-        ballCollider->CheckCollision(paddleCollider);   
-    }
-
-    for (const auto& brick : mCurrentLevelBlocks.back()){
-        if (brick){
-            ColliderComponent* paddleCollider = mPaddle->GetComponent<ColliderComponent>();
-            paddleCollider->CheckCollision(brick->GetComponent<ColliderComponent>());
+        ColliderComponent& paddleCollider = mPaddle->GetComponent<ColliderComponent>();
+        if (paddleCollider.CheckCollision(ballCollider)){
+            ballCollider.RunCollision(paddleCollider);
+            paddleCollider.RunCollision(ballCollider);
         }
     }
+
+    /*
+    for (const auto& brick : mCurrentLevelBlocks.back()){
+        if (brick){
+            ColliderComponent& paddleCollider = mPaddle->GetComponent<ColliderComponent>();
+            paddleCollider.CheckCollision(brick->GetComponent<ColliderComponent>());
+        }
+    }*/
 }
 
 void Engine::LateUpdateScripts()
@@ -210,13 +225,7 @@ void Engine::LateUpdateScripts()
 void Engine::UpdateDestruction()
 {
     // check balls
-    for (auto& ball : mBalls){
-        if (ball && ball->GetAlive() == false){
-            ball.reset();
-            mBallCount--;
-        }
-
-    }
+    mBallCount -= std::erase_if(mBalls, [](const auto& ball) {return ball && !ball->GetAlive();});
 
     // check bricks
     for (auto& row : mCurrentLevelBlocks){
@@ -239,9 +248,7 @@ void Engine::UpdateGameState()
         if (mLoadTimer == 0){
             mCurrentLevelNum++;
 
-            for (auto& ball : mBalls){
-                ball.reset();
-            }
+            mBalls.clear();
 
             mLoadTimer += mFixedUpdateTime;
         }
@@ -252,14 +259,14 @@ void Engine::UpdateGameState()
 
             LoadLevel();
 
-            mBalls.push_back(mObjectFactory->CreateBall(mPaddle.get()));
+            mBalls.push_back(mObjectFactory->CreateBall(*mPaddle));
             mBallCount = 1;
             mLoadTimer = 0;
         }
     }
 }
 
-void Engine::Render()
+void Engine::Render() const
 {
     SDL_SetRenderDrawColor(mRenderer, 0, 0, 0, SDL_ALPHA_OPAQUE); 
     // 0,0,0 is black
@@ -268,21 +275,19 @@ void Engine::Render()
     SDL_RenderClear(mRenderer);
 
     // render objects here
-    mPaddle->GetComponent<SpriteComponent>()->Render(mRenderer);
+    mPaddle->GetComponent<SpriteComponent>().Render(mRenderer);
     
     for (const auto& ball : mBalls){
         if (ball){
-            ball->GetComponent<SpriteComponent>()->Render(mRenderer);
+            ball->GetComponent<SpriteComponent>().Render(mRenderer);
         }
     }
 
     for (const auto& row : mCurrentLevelBlocks){
         for (const auto& brick : row){
-            if (brick){
-                SpriteComponent* sprite = brick->GetComponent<SpriteComponent>();
-                if (sprite){
-                    sprite->Render(mRenderer);
-                }
+            if (brick && brick->HasComponent<SpriteComponent>()){
+                SpriteComponent& sprite = brick->GetComponent<SpriteComponent>();
+                sprite.Render(mRenderer);
             }
         }
     }
@@ -345,7 +350,7 @@ void Engine::LoadLevel()
     mNumBlocks = 0;
 
     // get the filepath to json and parse it
-    std::string levelPath = mResourceManager->GetLevelPath(mCurrentLevelNum);
+    const std::string& levelPath = mResourceManager->GetLevelPath(mCurrentLevelNum);
     std::ifstream file(levelPath.c_str());
     nlohmann::json levelFile = nlohmann::json::parse(file);
 
@@ -362,7 +367,8 @@ void Engine::LoadLevel()
         newRow.reserve(numCols);
         for (size_t col = 0; col < numCols; col++){
             if (layoutArray[row][col] != 0){
-                newRow.push_back(mObjectFactory->CreateBrick(layoutArray[row][col], col * 32, row * 32, &mNumBlocks));
+                newRow.push_back(mObjectFactory->CreateBrick(layoutArray[row][col], col * 32, row * 32));
+                mNumBlocks++;
             }
             else {
                 newRow.push_back(nullptr);

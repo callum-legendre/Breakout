@@ -6,20 +6,22 @@ class GameObject;
 class Component
 {
     public:
-    Component(GameObject* parent)
-    {
-        mParent = parent;
-    }
+    Component(GameObject& parent) : mParent(parent) {}
 
     virtual ~Component() = default;
 
-    GameObject* GetParent()
+    const GameObject& GetParent() const
+    {
+        return mParent;
+    }
+
+    GameObject& GetParent()
     {
         return mParent;
     }
 
     protected:
-    GameObject* mParent;
+    GameObject& mParent;
 };
 
 #endif

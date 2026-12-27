@@ -6,9 +6,9 @@
 class PaddleScript : public Script
 {
     public:
-    PaddleScript(GameObject* parent);
+    PaddleScript(GameObject& parent);
     void Update(float) override;
-    void OnCollision(ColliderComponent* thisCollider, ColliderComponent* otherCollider) override;
+    void OnCollision(ColliderComponent& thisCollider, ColliderComponent& otherCollider) override;
 };
 
 #endif

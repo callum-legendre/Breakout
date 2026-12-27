@@ -12,12 +12,12 @@ struct SpriteInfo;
 class SpriteComponent : public Component
 {
     public:
-    SpriteComponent(GameObject* parent, SpriteInfo info);
-    void Render(SDL_Renderer* renderer);
+    SpriteComponent(GameObject& parent, const SpriteInfo info);
+    void Render(SDL_Renderer* renderer) const; // must be a pointer because SDL is in C
     void ChangeFrame(int newFrame);
 
     private:
-    SDL_Texture* mTexture;
+    SDL_Texture* const mTexture; // same here
     std::vector<SDL_FRect> mFrames;
     int mCurrentFrame;
 };

@@ -29,7 +29,7 @@ class Engine
         void LateUpdateScripts();
         void UpdateDestruction();
         void UpdateGameState();
-    void Render();
+    void Render() const;
 
     // -- sdl referenes --
     SDL_Renderer* mRenderer = nullptr;
@@ -37,9 +37,9 @@ class Engine
 
     // -- engine proporties -- 
     bool mRunning = false;
-    size_t mWindowWidth = 0;
-    size_t mWindowHeight = 0;
-    float mFixedUpdateTime = 1.0f/120.0f;
+    static constexpr size_t mWindowWidth = 704;
+    static constexpr size_t mWindowHeight = 512;
+    static constexpr float mFixedUpdateTime = 1.0f/120.0f;
 
     // -- manager and factory --
     std::unique_ptr<ObjectFactory> mObjectFactory;
@@ -48,12 +48,13 @@ class Engine
     // -- level properties and methods -- 
     void LoadLevel();
     float mLoadTimer = 0;
-    float mLoadTime = 4.0f;
+    static constexpr float mLoadTime = 4.0f;
     size_t mCurrentLevelNum = 0;
     size_t mNumBlocks = 0;
     std::vector<std::vector<std::unique_ptr<GameObject>>> mCurrentLevelBlocks;
     std::unique_ptr<GameObject> mPaddle;
     std::vector<std::unique_ptr<GameObject>> mBalls;
+    std::vector<std::unique_ptr<GameObject>> mWalls;
     size_t mPlayerScore = 0;
     size_t mBallCount = 0;
     bool mPlayerLive = true;

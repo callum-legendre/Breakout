@@ -5,19 +5,20 @@
 
 class GameObject;
 class ResourceManager;
+struct SDL_FRect;
 
 class ObjectFactory
 {
     public:
-    ObjectFactory(ResourceManager* resourceManager);
+    ObjectFactory(const ResourceManager& resourceManager);
     ~ObjectFactory() = default;
-    std::unique_ptr<GameObject> CreateBrick(int brickType, float x, float y, size_t* numBricks);
-    std::unique_ptr<GameObject> CreateBall(GameObject* paddle);
-    std::unique_ptr<GameObject> CreatePaddle();
+    std::unique_ptr<GameObject> CreateBrick(int brickHealth, float x, float y) const;
+    std::unique_ptr<GameObject> CreateBall(const GameObject& paddle) const;
+    std::unique_ptr<GameObject> CreatePaddle() const;
+    std::unique_ptr<GameObject> CreateWall(SDL_FRect transform) const;
 
     private:
-    ResourceManager* mResourceManager;
-    
+    const ResourceManager& mResourceManager;
 };
 
 #endif
