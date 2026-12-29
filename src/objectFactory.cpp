@@ -10,69 +10,68 @@
 #include "gameObject.h"
 #include "resourceManager.h"
 
-ObjectFactory::ObjectFactory(ResourceManager* resourceManager)
+ObjectFactory::ObjectFactory(const ResourceManager& resourceManager) : mResourceManager(resourceManager) {}
+
+std::unique_ptr<GameObject> ObjectFactory::CreateBall(const GameObject& paddle) const
 {
-    mResourceManager = resourceManager;
-}
+    SpriteInfo ballInfo = mResourceManager.GetTexture(BALL);
 
-std::unique_ptr<GameObject> ObjectFactory::CreateBall(GameObject* paddle)
-{
-    SpriteInfo ballInfo = mResourceManager->GetTexture("ball");
+    SDL_FRect paddleRect = paddle.GetTransform();
+    SDL_FRect ballTransform = {paddleRect.x + paddleRect.w / 2, paddleRect.y - ballInfo.spriteHeight, ballInfo.spriteWidth, ballInfo.spriteHeight};
+    std::unique_ptr<GameObject> ball = std::make_unique<GameObject>(ballTransform);
 
-    SDL_FRect paddleRect = paddle->GetTransform();
-    std::unique_ptr<GameObject> ball = std::make_unique<GameObject>(paddleRect.x + (paddleRect.w / 2), paddleRect.y - ballInfo.spriteHeight, ballInfo.spriteWidth, ballInfo.spriteHeight, "ball"); // dimensions of the ball are 16x16, location is 0,0 because unknown
+    ball->AddComponent<ColliderComponent>(*ball);
 
-    ball->AddComponent<ColliderComponent>(ball.get());
+    ball->AddComponent<SpriteComponent>(*ball, ballInfo);
 
-    ball->AddComponent<SpriteComponent>(ball.get(), ballInfo);
+    ball->AddComponent<InputComponent>(*ball);
 
-    ball->AddComponent<InputComponent>(ball.get());
-
-    ball->AddScript<BallScript>(ball.get(), paddle);
+    ball->AddScript<BallScript>(*ball, paddle);
 
     return ball;
 }
 
-std::unique_ptr<GameObject> ObjectFactory::CreatePaddle()
+std::unique_ptr<GameObject> ObjectFactory::CreatePaddle() const
 {
-    SpriteInfo paddleInfo = mResourceManager->GetTexture("paddle");
+    SpriteInfo paddleInfo = mResourceManager.GetTexture(PADDLE);
 
-    std::unique_ptr<GameObject> paddle = std::make_unique<GameObject>(320, 470, paddleInfo.spriteWidth, paddleInfo.spriteHeight, "paddle"); // dimensions of the paddle are 86x10, location does not matter because it will soon be overwritten by input
+    SDL_FRect paddleTransform = {320, 470, paddleInfo.spriteWidth, paddleInfo.spriteHeight}; // dimensions of the paddle are 86x10, location does not matter because it will soon be overwritten by input
+    std::unique_ptr<GameObject> paddle = std::make_unique<GameObject>(paddleTransform); 
 
-    paddle->AddComponent<ColliderComponent>(paddle.get());
-    paddle->AddComponent<InputComponent>(paddle.get());
-    paddle->AddComponent<SpriteComponent>(paddle.get(), paddleInfo);
+    paddle->AddComponent<ColliderComponent>(*paddle);
+    paddle->AddComponent<InputComponent>(*paddle);
+    paddle->AddComponent<SpriteComponent>(*paddle, paddleInfo);
 
-    paddle->AddScript<PaddleScript>(paddle.get());
+    paddle->AddScript<PaddleScript>(*paddle);
 
     return paddle;
 }
 
-std::unique_ptr<GameObject> ObjectFactory::CreateBrick(int brickType, float x, float y, size_t* numBricks)
+std::unique_ptr<GameObject> ObjectFactory::CreateBrick(int brickHealth, float x, float y) const
 {
-    SpriteInfo brickInfo = mResourceManager->GetTexture("brick");
+    SpriteInfo brickInfo = mResourceManager.GetTexture(BRICK);
 
-    std::string typeString;
-    if (brickType == -1){
-        typeString = "wall";
-    }
-    else {
-        typeString = "brick";
-    }
+    SDL_FRect brickTransform = {x, y, brickInfo.spriteWidth, brickInfo.spriteHeight}; // bricks always are 32x32, positions decided before function call
+    std::unique_ptr<GameObject> brick = std::make_unique<GameObject>(brickTransform); 
 
-    std::unique_ptr<GameObject> brick = std::make_unique<GameObject>(x, y, brickInfo.spriteWidth, brickInfo.spriteHeight, typeString); // bricks always are 32x32, positions decided before function call
+    brick->AddComponent<ColliderComponent>(*brick);
+    brick->AddScript<BrickScript>(*brick, brickHealth);
 
-    brick->AddComponent<ColliderComponent>(brick.get());
-    brick->AddScript<BrickScript>(brick.get(), brickType);
 
-    if (brickType != -1){
-        brick->AddComponent<SpriteComponent>(brick.get(), brickInfo);
-        brick->GetComponent<SpriteComponent>()->ChangeFrame(brickType-1);
-        (*numBricks)++;
-    }
-    else {
-        brick->AddComponent<SpriteComponent>(brick.get(), mResourceManager->GetTexture("wall"));
-    }
+    brick->AddComponent<SpriteComponent>(*brick, brickInfo);
+    brick->GetComponent<SpriteComponent>().ChangeFrame(brickHealth-1);
 
     return brick;
+}
+
+std::unique_ptr<GameObject> ObjectFactory::CreateWall(SDL_FRect transform) const
+{
+    const SpriteInfo wallInfo = mResourceManager.GetTexture(WALL);
+
+    std::unique_ptr<GameObject> wall = std::make_unique<GameObject>(transform);
+
+    wall->AddComponent<ColliderComponent>(*wall);
+    wall->AddComponent<SpriteComponent>(*wall, wallInfo);
+
+   return wall;
 }

@@ -6,14 +6,11 @@
 
 #include <SDL3/SDL.h>
 
-BallScript::BallScript(GameObject* parent, GameObject* paddle) : Script(parent), mVelocity(0,0) 
-{
-    mPaddleReference = paddle;
-}
+BallScript::BallScript(GameObject& parent, const GameObject& paddle) : Script(parent), mVelocity(0,0), mPaddleReference(paddle) {}
 
 void BallScript::Update(float deltaTime) 
 {
-    mPreviousRect = mParent->GetTransform();
+    mPreviousRect = mParent.GetTransform();
 
     if (!mOnPaddle) {
         // handle speed
@@ -26,21 +23,25 @@ void BallScript::Update(float deltaTime)
         }
 
         // move the ball
-        mParent->MovePosition(Vector2(mVelocity.x, mVelocity.y * mSpeed) * deltaTime);
+        mParent.MovePosition(mVelocity * mBaseSpeed * mSpeed * deltaTime);
     }
 }
 
-Vector2* BallScript::GetVelocity()
+Vector2 BallScript::GetVelocity() const
 {
-   return &mVelocity;
+   return mVelocity;
 }
 
-void BallScript::OnCollision(ColliderComponent* thisCollider, ColliderComponent* otherCollider)
+void BallScript::SetVelocity(Vector2 newVelocity)
 {
-    SDL_FRect intersection;
-    SDL_FRect thisRect = thisCollider->GetColliderRect();
-    SDL_FRect otherRect = otherCollider->GetColliderRect();
-    SDL_GetRectIntersectionFloat(&thisRect, &otherRect, &intersection);
+    newVelocity.Normalise();
+    mVelocity = newVelocity;
+}
+
+void BallScript::OnCollision(ColliderComponent& thisCollider, ColliderComponent& otherCollider)
+{
+    SDL_FRect thisRect = thisCollider.GetColliderRect();
+    SDL_FRect otherRect = otherCollider.GetColliderRect();
 
     if (mCollisionHappened){
         return;
@@ -71,7 +72,7 @@ void BallScript::OnCollision(ColliderComponent* thisCollider, ColliderComponent*
     }
 
     Vector2 newPos = Vector2(thisRect.x, thisRect.y);
-    mParent->SetPosition(newPos); // move the ball out of the object it is colliding with
+    mParent.SetPosition(newPos); // move the ball out of the object it is colliding with
 }
 
 void BallScript::LateUpdate(float)
@@ -79,18 +80,18 @@ void BallScript::LateUpdate(float)
     mCollisionHappened = false;
 
     if (mOnPaddle){
-        SDL_FRect paddleTransform = mPaddleReference->GetTransform();
-        SDL_FRect ballTransform = mParent->GetTransform();
+        SDL_FRect paddleTransform = mPaddleReference.GetTransform();
+        SDL_FRect ballTransform = mParent.GetTransform();
 
         Vector2 centeredBall = Vector2(paddleTransform.x + (paddleTransform.w - ballTransform.w) / 2, paddleTransform.y - ballTransform.h);
 
-        mParent->SetPosition(centeredBall);
+        mParent.SetPosition(centeredBall);
 
         if (mInput.lMouseClick == true){
-            mVelocity = Vector2(0, -100);
+            SetVelocity(Vector2(0, -1));
             mOnPaddle = false;
         }
 
-        mPreviousRect = mParent->GetTransform(); // set the previous rectangle to the current position in order to prevent strange positining issues during this state
+        mPreviousRect = mParent.GetTransform(); // set the previous rectangle to the current position in order to prevent strange positining issues during this state
     }
 }

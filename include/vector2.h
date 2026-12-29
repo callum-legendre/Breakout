@@ -22,6 +22,11 @@ struct Vector2
     {
         return Vector2(x * scalar, y * scalar);
     }
+
+    // IMPORTANT: MODIFIES THE VECTOR
+    void Normalise();
+
+    float CalculateMagntude() const;
 };
 
 float Dot(Vector2 vec1, Vector2 vec2);

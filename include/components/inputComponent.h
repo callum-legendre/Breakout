@@ -8,7 +8,7 @@
 class InputComponent : public Component
 {
     public:
-    InputComponent(GameObject* parent);
+    InputComponent(GameObject& parent);
 
     void SetInput(PlayerInput newInput);
 };

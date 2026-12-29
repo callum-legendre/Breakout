@@ -6,8 +6,8 @@
 class BrickScript : public Script
 {
     public:
-    BrickScript(GameObject* parent, int health);
-    void OnCollision(ColliderComponent*, ColliderComponent*) override;
+    BrickScript(GameObject& parent, int health);
+    void OnCollision(ColliderComponent&, ColliderComponent&) override;
 
     private:
     int mHealth;

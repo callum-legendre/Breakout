@@ -13,39 +13,40 @@ class Script;
 #include <utility>
 #include <SDL3/SDL.h>
 
+// enum ObjectType {PADDLE, BRICK, BALL};
+
 class GameObject
 {
     public:
-    GameObject(float xPos, float yPos, float width, float height, std::string objectType);
+    GameObject(SDL_FRect transform);
     ~GameObject();
 
     // -- transform methods --
         // in this game it makes sense for each object to have an inherent position associated with it
         // which is why all of this in the base gameobject and not a transform component.
         // for the ease of scripting, move operations will be done using vectors that are applied to the SDL rectangle
-    SDL_FRect GetTransform();
-    Vector2 GetPosition();
+    SDL_FRect GetTransform() const;
+    Vector2 GetPosition() const; // returns by value because the vector is constructed as needed (it isnt actually stored in the object, only the rectangle is)
     void SetPosition(Vector2 newPos);
     void MovePosition(Vector2 direction);
 
     void Destroy();
-    bool GetAlive();
-    std::string GetType();
+    bool GetAlive() const;
+    // ObjectType GetType() const;
 
     // -- component functions --
-    template <typename ComponentType>
-    ComponentType* GetComponent()
-    {
-        if (HasComponent<ComponentType>()){
-            return static_cast<ComponentType*>(mComponents.at(typeid(ComponentType)).get());
-        }
-        else {
-            return nullptr;
-        }
-    }
 
+    // non const get
+    template <typename ComponentType> 
+    ComponentType& GetComponent() {return static_cast<ComponentType&>(*mComponents.at(typeid(ComponentType)));}
+
+    // const get
+    template <typename ComponentType> 
+    const ComponentType& GetComponent() const {return static_cast<ComponentType&>(*mComponents.at(typeid(ComponentType)));}
+
+    
     template <typename ComponentType>
-    bool HasComponent()
+    bool HasComponent() const
     {
         return mComponents.contains(typeid(ComponentType));
     }
@@ -61,18 +62,13 @@ class GameObject
 
     // -- script functions --
     template <typename ScriptType>
-    ScriptType* GetScript()
+    ScriptType& GetScript()
     {
-        if (HasScript<ScriptType>()){
-            return static_cast<ScriptType*>(mScripts.at(typeid(ScriptType)).get());
-        }
-        else {
-            return nullptr;
-        }
+        return static_cast<ScriptType&>(*mScripts.at(typeid(ScriptType)));
     }
 
     template <typename ScriptType>
-    bool HasScript()
+    bool HasScript() const
     {
         return mScripts.contains(typeid(ScriptType));
     }
@@ -88,7 +84,7 @@ class GameObject
 
     // a function to call the specified member function of each script attached to this object
     template <typename Function, typename... Args>
-    void CallScripts(Function function, const Args&... args)
+    void CallScripts(Function function, Args&... args)
     {
         for (const auto& [type, script] : mScripts){
             std::invoke(function, *script, args...);
@@ -100,7 +96,6 @@ class GameObject
     std::unordered_map<std::type_index, std::unique_ptr<Component>> mComponents;
     std::unordered_map<std::type_index, std::unique_ptr<Script>> mScripts; 
     bool mAlive = true;
-    std::string mType;
 };
 
 #endif

@@ -3,29 +3,24 @@
 #include "component.h"
 #include "script.h"
 
-GameObject::GameObject(float xPos, float yPos, float width, float height, std::string objectType)
+GameObject::GameObject(SDL_FRect transform)
 {
-    mTransform.x = xPos;
-    mTransform.y = yPos;
-    mTransform.w = width;
-    mTransform.h = height;
-
-    mType = objectType;
+    mTransform = transform;
 }
 
 GameObject::~GameObject() = default;
 
-SDL_FRect GameObject::GetTransform()
+SDL_FRect GameObject::GetTransform() const
 {
     return mTransform;
 }
 
-Vector2 GameObject::GetPosition()
+Vector2 GameObject::GetPosition() const
 {
     return Vector2(mTransform.x, mTransform.y);
 }
 
-void GameObject::SetPosition(Vector2 newPos)
+void GameObject::SetPosition(Vector2 newPos) // TODO: investigate performance of passing a struct by value like this?
 {
     mTransform.x = newPos.x;
     mTransform.y = newPos.y;
@@ -42,12 +37,7 @@ void GameObject::Destroy()
     mAlive = false;
 }
 
-bool GameObject::GetAlive()
+bool GameObject::GetAlive() const
 {
     return mAlive;
-}
-
-std::string GameObject::GetType()
-{
-    return mType;
 }
